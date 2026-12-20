@@ -26,3 +26,13 @@
 按成品尺寸检查不带出血的打样文件：
 
     python scripts/fold_spec.py --bleed 0 --pdf "A4打样.pdf"
+
+## 画质核查和卷折校样
+
+    python scripts/asset_preflight.py 设计.pptx --target 300
+    python scripts/asset_preflight.py 送印.pdf --target 300 --strict
+    python scripts/fold_preview.py 送印.pdf --cover right --allowance 3 --out 数字校样.pdf
+
+- [清晰度脚本](../scripts/asset_preflight.py) 按图片像素与实际印刷英寸计算较低方向的有效 PPI，保留一位小数。目标按印厂要求设置。先查源文件再查最终 PDF。优先修正大幅不足且承载关键信息的图，轻微舍入差异结合原图判断。更换高分辨率素材或缩小摆放尺寸后复查。
+- PPTX 需要 Pillow，读取常规顶层嵌入图片并考虑源裁切。组合、部分矢量和外链图片记入 skipped，母版、背景填充和形状填充不在计数内。PDF 使用 PyMuPDF，按绘制实例计数，含可能的遮罩、重复或被裁掉的内容。边长均不超过 2 像素的图块单列 tiny_tiles，不计入低清插图。默认只报告，--strict 在低于目标、存在跳过项或无可测图片时返回 1。报告不证明内容真有足够细节。
+- [卷折校样脚本](../scripts/fold_preview.py) 使用 PyMuPDF，从两页 PDF 的 TrimBox 依次呈现封面、封底、翻开封面、内侧、外侧。输入顺序是外侧和内侧，页面应无旋转。左封面用 --cover left。保留折入余量露出的中栏窄边。该文件用于视觉复核，内含原 PDF 资源，不作脱敏裁剪或送印使用。Z 折用 fold_spec.py --fold z 计算，按实物面序另行校样。
